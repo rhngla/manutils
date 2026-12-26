@@ -38,7 +38,13 @@ def _parse(text: str) -> Records:
             raise ValueError(
                 f"Cannot safely rewrite block near line {block.start_line + 1}: {reason}"
             )
+        if not block.key or any(c.isspace() for c in block.key):
+            raise ValueError(f"Invalid citation key {block.key!r} near line {block.start_line + 1}")
+        if not block.fields:
+            raise ValueError(f"{block.key}: empty record")
         for field in block.fields:
+            if not field.key or "%" in field.key or any(c.isspace() for c in field.key):
+                raise ValueError(f"{block.key}: invalid field or embedded comment {field.key!r}")
             field.key = field.key.lower()
         if len({f.key for f in block.fields}) != len(block.fields):
             raise ValueError(f"{block.key}: duplicate field names")
@@ -97,7 +103,10 @@ def _replace_entries(text: str, records: Records, replacements: dict[str, str]) 
     cursor = 0
     for key, entry in records.items():
         start = text.index(entry.raw, cursor)
-        chunks.extend([text[cursor:start], replacements.get(key, entry.raw)])
+        replacement = replacements.get(key, entry.raw)
+        if key in replacements and "\r\n" in text:
+            replacement = replacement.replace("\r\n", "\n").replace("\n", "\r\n")
+        chunks.extend([text[cursor:start], replacement])
         cursor = start + len(entry.raw)
     return "".join(chunks) + text[cursor:]
 

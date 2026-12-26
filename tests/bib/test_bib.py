@@ -59,6 +59,10 @@ def test_cleanup_is_targeted_and_preserves_recovery_fields(path, capsys):
         "@comment{Retain me}\n@article{A,title={Hello}}",
         '@string{macro="A"}\n@article{A,title=macro}',
         "@article{A,title={Missing brace}",
+        "@article{,title={Missing key}}",
+        "@article{bad key,title={Space in key}}",
+        "@article{A,}",
+        "@article{A,title={One},% comment\n author={Someone}}",
         "@inproceedings{Z,crossref={A}}\n@proceedings{A,title={Book}}",
     ],
 )
@@ -155,3 +159,12 @@ def test_unmatched_or_conflicting_records_are_skipped(path, monkeypatch, entry, 
     path.write_text(entry)
     assert bib.main(["update", str(path), "--apply"]) == 0
     assert path.read_text() == entry
+
+
+def test_clean_preserves_crlf_and_refuses_empty_results(path):
+    path.write_bytes(b"@article{A,title={X},month=jan}\r\n")
+    assert bib.main(["clean", str(path), "--apply"]) == 0
+    assert path.read_bytes() == b"@article{A,\r\n title = {X}\r\n}\r\n"
+    path.write_text("@article{A,month=jan}")
+    assert bib.main(["clean", str(path), "--apply"]) == 2
+    assert path.read_text() == "@article{A,month=jan}"

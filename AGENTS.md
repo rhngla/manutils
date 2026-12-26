@@ -1,7 +1,25 @@
 # Developing manutils
 
+manutils helps authors review and build LaTeX manuscripts while maintaining
+consistent conventions. Authors decide which changes to apply.
+
 Before adding a feature, explain an example request, the proposed changes,
 dependencies and how to verify the result. Agree on the design before coding.
+
+## Design principles
+
+- **User-initiated** — Run operations only when requested.
+- **Reviewable** — Make proposed changes easy to inspect and understand.
+- **Deterministic** — Identical inputs and configuration should produce
+  identical results.
+- **Minimal changes** — Avoid touching unrelated content.
+- **Convention-driven** — Help users establish and maintain consistent
+  conventions.
+- **Stateless** — Avoid maintaining additional project state wherever possible.
+- **Portable** — Keep implementations independent of the agent and manuscript
+  environment.
+- **Composable** — Each operation should have a clear, independent purpose.
+- **Conservative** — Flag ambiguous situations for human judgment.
 
 ## Portability
 
@@ -15,11 +33,16 @@ dependencies and how to verify the result. Agree on the design before coding.
 ## Checks
 
 - For Python changes, follow [ruff.toml](ruff.toml). Run `uvx ruff format --check .`,
-  `uvx ruff check .` and relevant pytest tests using synthetic fixtures.
-- For dependency changes, run `uv lock --check --script <script>`.
-- For packaging changes, check skill structure and manifest metadata. Reserve
-  installation tests for major packaging changes or releases and cross-agent
-  tests for investigating compatibility issues.
+  `uvx ruff check .` and relevant pytest tests using synthetic fixtures (for
+  scripts with PEP 723 dependencies, e.g.
+  `uv run --no-project --with pytest --with-requirements tools/bib/bib.py python -m pytest -q`).
+- For dependency changes, regenerate lockfiles with `uv lock --script <script>`
+  and verify with `uv lock --check --script <script>`.
+- For packaging changes, check skill structure and keep manifest metadata in
+  sync across `plugin.json`, `.claude-plugin/plugin.json` and
+  `.claude-plugin/marketplace.json`. Reserve installation tests for major
+  packaging changes or releases and cross-agent tests for investigating
+  compatibility issues.
 
 ## Contributions
 

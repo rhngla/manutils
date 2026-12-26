@@ -7,8 +7,8 @@ keep syncing your manuscript through its GitHub integration.
 
 | Skill | What it does |
 | --- | --- |
-| [bib](skills/bib/SKILL.md) | Formats and cleans BibTeX files and suggests published versions of arXiv preprints using [ReBiber](https://github.com/yuchenlin/rebiber). |
-| [build](skills/build/SKILL.md) | Checks local TeX dependencies and builds PDFs outside your manuscript directory. |
+| [bib](skills/bib/SKILL.md) | Checks, formats, and cleans BibTeX files per the [field policy](tools/bib/policy.toml), and suggests published versions of arXiv preprints using [ReBiber](https://github.com/yuchenlin/rebiber). |
+| [build](skills/build/SKILL.md) | Checks local TeX dependencies, compiles PDFs with `latexmk` outside your manuscript directory, and cleans its build cache. |
 
 Try asking your agent to do any of the following.
 
@@ -17,13 +17,27 @@ Try asking your agent to do any of the following.
 - “Check whether any of my arXiv references have been published.”
 - “Can I compile this manuscript locally?”
 - “Build a PDF and flag unresolved citations.”
+- “Export a fresh PDF to `draft.pdf`.”
 
-Bibliography edits are previewed and citation keys stay intact.
+## What to expect
+
+- **Previewed, non-destructive edits:** Bibliography changes are shown as diffs
+  before applying, citation keys stay intact, and unrecognized fields are
+  preserved. Neither skill edits `.tex` files or commits changes.
+- **Isolated local builds:** Supports `pdflatex`, `xelatex`, and `lualatex`
+  (auto-detected when possible) on an incremental temporary copy that includes
+  uncommitted edits, keeping build files out of your repository. Shell escape,
+  custom `.latexmkrc` configs, and symlinks inside the project are unsupported.
+- **Offline bibliography matching:** arXiv updates match against ReBiber’s
+  bundled DBLP/ACL venue index (best for CS/ML) rather than live web lookups.
+  `bib` expects standard UTF-8 BibTeX entries without `@string`, `@preamble`,
+  or top-level comments.
 
 ## Install
 
 Install Git and [uv](https://docs.astral.sh/uv/getting-started/installation/).
-Clone manutils outside your manuscript, then run the commands for your agent.
+For `build`, you also need a local TeX installation with `latexmk`. Clone
+manutils outside your manuscript, then run the commands for your agent.
 
 ```sh
 git clone https://github.com/rhngla/manutils.git
@@ -61,7 +75,6 @@ agy plugin install "$PWD"
 
 Start a new agent session in your manuscript directory. The bibliography skill
 downloads ReBiber and its data into an isolated uv environment on first use.
-PDF builds use your local TeX installation and `latexmk`.
 
 ## Contributing
 

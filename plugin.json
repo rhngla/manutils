@@ -1,0 +1,6 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "manutils",
+  "version": "0.1.0",
+  "description": "Review BibTeX formatting, metadata cleanup and arXiv publication updates in local manuscripts."
+}

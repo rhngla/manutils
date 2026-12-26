@@ -1,0 +1,7 @@
+{
+  "name": "manutils",
+  "version": "0.1.0",
+  "description": "Review BibTeX formatting, metadata cleanup and arXiv publication updates in local manuscripts.",
+  "author": { "name": "rhngla" },
+  "repository": "https://github.com/rhngla/manutils"
+}

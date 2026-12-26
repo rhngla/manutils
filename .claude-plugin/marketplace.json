@@ -1,0 +1,12 @@
+{
+  "name": "manutils-plugins",
+  "metadata": { "description": "Manuscript editing tools for local LaTeX projects." },
+  "owner": { "name": "rhngla" },
+  "plugins": [
+    {
+      "name": "manutils",
+      "source": "./",
+      "description": "Review bibliographies in local LaTeX manuscripts."
+    }
+  ]
+}

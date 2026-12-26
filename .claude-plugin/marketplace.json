@@ -6,7 +6,7 @@
     {
       "name": "manutils",
       "source": "./",
-      "description": "Review BibTeX, find published versions of arXiv preprints, check local TeX dependencies and build manuscript PDFs."
+      "description": "Review BibTeX, find published versions of arXiv preprints, format LaTeX files, check local TeX dependencies and build manuscript PDFs."
     }
   ]
 }

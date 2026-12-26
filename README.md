@@ -9,21 +9,24 @@ keep syncing your manuscript through its GitHub integration.
 | --- | --- |
 | [bib](skills/bib/SKILL.md) | Checks, formats, and cleans BibTeX files per the [field policy](tools/bib/policy.toml), and suggests published versions of arXiv preprints using [ReBiber](https://github.com/yuchenlin/rebiber). |
 | [build](skills/build/SKILL.md) | Checks local TeX dependencies, compiles PDFs with `latexmk` outside your manuscript directory, and cleans its build cache. |
+| [texfmt](skills/texfmt/SKILL.md) | Formats LaTeX `.tex` files to one sentence per line with normalized whitespace using `latexindent`. |
 
 Try asking your agent to do any of the following.
 
 - “Format my bibliography.”
 - “Show me which fields you’d remove from `refs.bib`.”
 - “Check whether any of my arXiv references have been published.”
+- “Format `main.tex` to one sentence per line.”
 - “Can I compile this manuscript locally?”
 - “Build a PDF and flag unresolved citations.”
 - “Export a fresh PDF to `draft.pdf`.”
 
 ## What to expect
 
-- **Previewed, non-destructive edits:** Bibliography changes are shown as diffs
-  before applying, citation keys stay intact, and unrecognized fields are
-  preserved. Neither skill edits `.tex` files or commits changes.
+- **Previewed, non-destructive edits:** Bibliography and `.tex` formatting
+  changes are shown as diffs before applying, citation keys stay intact,
+  `texfmt` verifies that only whitespace changes and comment boundaries survive,
+  and no skill commits changes.
 - **Isolated local builds:** Supports `pdflatex`, `xelatex`, and `lualatex`
   (auto-detected when possible) on an incremental temporary copy that includes
   uncommitted edits, keeping build files out of your repository. Shell escape,
@@ -36,8 +39,9 @@ Try asking your agent to do any of the following.
 ## Install
 
 Install Git and [uv](https://docs.astral.sh/uv/getting-started/installation/).
-For `build`, you also need a local TeX installation with `latexmk`. Clone
-manutils outside your manuscript, then run the commands for your agent.
+For `build`, you also need a local TeX installation with `latexmk`; for
+`texfmt`, `latexindent` (or `latexindent.pl`) on `PATH`. Clone manutils outside
+your manuscript, then run the commands for your agent.
 
 ```sh
 git clone https://github.com/rhngla/manutils.git

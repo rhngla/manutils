@@ -1,7 +1,7 @@
 {
   "name": "manutils",
-  "version": "0.2.0",
-  "description": "Review BibTeX, find published versions of arXiv preprints, check local TeX dependencies and build manuscript PDFs.",
+  "version": "0.3.0",
+  "description": "Review BibTeX, find published versions of arXiv preprints, format LaTeX files, check local TeX dependencies and build manuscript PDFs.",
   "author": { "name": "rhngla" },
   "repository": "https://github.com/rhngla/manutils"
 }

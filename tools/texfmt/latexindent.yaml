@@ -1,0 +1,53 @@
+# Default manutils settings for latexindent: one sentence per line, no
+# indentation, and no table or math delimiter alignment.
+defaultIndent: ""
+onlyOneBackUp: 1
+lookForAlignDelims:
+  tabular: 0
+  tabularx: 0
+  longtable: 0
+  array: 0
+  align: 0
+  align*: 0
+  matrix: 0
+  pmatrix: 0
+  bmatrix: 0
+  split: 0
+  cases: 0
+  eqnarray: 0
+removeTrailingWhitespace:
+  beforeProcessing: 0
+  afterProcessing: 1
+modifyLineBreaks:
+  preserveBlankLines: 1
+  condenseMultipleBlankLinesInto: 0
+  oneSentencePerLine:
+    manipulateSentences: 1
+    removeSentenceLineBreaks: 1
+    textWrapSentences: 0
+    # Guard full stops in sentencesFollow too so paragraphs starting directly
+    # after \begin{document} or \section{...} do not split at e.g. or initials.
+    sentencesFollow:
+      par: 1
+      blankLine: 1
+      fullStop: 0
+      exclamationMark: 1
+      questionMark: 1
+      rightBrace: 0
+      commentOnPreviousLine: 1
+      other: '(?<!\b[A-Z])(?<!\be\.g)(?<!\bi\.e)(?<!\bal)(?<!\bvs)(?<!\bcf)(?<!\bFig)(?<!\bFigs)(?<!\bEq)(?<!\bEqs)(?<!\bSec)(?<!\bRef)(?<!\bNo)(?<!\betc)\.'
+    sentencesBeginWith:
+      A-Z: 1
+      a-z: 0
+      other: 0
+    # A sentence ends at . ? or ! followed by whitespace and a capital letter or
+    # command, except after abbreviations and single-letter initials (e.g. "P. G. Allen").
+    sentencesEndWith:
+      basicFullStop: 0
+      betterFullStop: 0
+      exclamationMark: 0
+      questionMark: 0
+      other: '(?<!\b[A-Z])(?<!\be\.g)(?<!\bi\.e)(?<!\bal)(?<!\bvs)(?<!\bcf)(?<!\bFig)(?<!\bFigs)(?<!\bEq)(?<!\bEqs)(?<!\bSec)(?<!\bRef)(?<!\bNo)(?<!\betc)[.?!](?=\s+[A-Z\\])'
+    # Sentences may not span \begin or a comment, so comments are never moved or merged.
+    sentencesDoNOTcontain:
+      other: '\\begin|(?<!\\)%'

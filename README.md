@@ -8,14 +8,17 @@ keep syncing your manuscript through its GitHub integration.
 | Skill | What it does |
 | --- | --- |
 | [bib](skills/bib/SKILL.md) | Formats and cleans BibTeX files and suggests published versions of arXiv preprints using [ReBiber](https://github.com/yuchenlin/rebiber). |
+| [build](skills/build/SKILL.md) | Checks local TeX dependencies and builds PDFs outside your manuscript directory. |
 
 Try asking your agent to do any of the following.
 
 - “Format my bibliography.”
 - “Show me which fields you’d remove from `refs.bib`.”
 - “Check whether any of my arXiv references have been published.”
+- “Can I compile this manuscript locally?”
+- “Build a PDF and flag unresolved citations.”
 
-You can review the diff before applying changes. Citation keys stay intact.
+Bibliography edits are previewed and citation keys stay intact.
 
 ## Install
 
@@ -56,8 +59,9 @@ agy plugin install "$PWD"
 
 </details>
 
-Start a new agent session in your manuscript directory. On first use, uv downloads
-the dependencies and ReBiber data into an isolated environment.
+Start a new agent session in your manuscript directory. The bibliography skill
+downloads ReBiber and its data into an isolated uv environment on first use.
+PDF builds use your local TeX installation and `latexmk`.
 
 ## Contributing
 

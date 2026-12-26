@@ -1,7 +1,7 @@
 # Developing manutils
 
-manutils helps authors review and build LaTeX manuscripts while maintaining
-consistent conventions. Authors decide which changes to apply.
+manutils helps authors review, format and build LaTeX manuscripts while
+maintaining consistent conventions. Authors decide which changes to apply.
 
 Before adding a feature, explain an example request, the proposed changes,
 dependencies and how to verify the result. Agree on the design before coding.
@@ -29,6 +29,9 @@ dependencies and how to verify the result. Agree on the design before coding.
   explicitly. Keep private manuscripts and credentials out of the repository.
 - Declare Python dependencies inline with PEP 723. Run tools in isolated uv
   environments and commit each script’s lockfile.
+- Prefer standard local TeX tools resolved from `PATH` (such as `latexmk` and
+  `latexindent`) over hardcoded environment paths, and report clear guidance
+  when a required tool is missing.
 
 ## Checks
 

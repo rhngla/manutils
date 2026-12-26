@@ -9,7 +9,7 @@ keep syncing your manuscript through its GitHub integration.
 | --- | --- |
 | [bib](skills/bib/SKILL.md) | Checks, formats, and cleans BibTeX files per the [field policy](tools/bib/policy.toml), and suggests published versions of arXiv preprints using [ReBiber](https://github.com/yuchenlin/rebiber). |
 | [build](skills/build/SKILL.md) | Checks local TeX dependencies, compiles PDFs with `latexmk` outside your manuscript directory, and cleans its build cache. |
-| [texfmt](skills/texfmt/SKILL.md) | Formats LaTeX `.tex` files to one sentence per line with normalized whitespace using `latexindent`. |
+| [texfmt](skills/texfmt/SKILL.md) | Formats LaTeX `.tex` files to one sentence per line per the [bundled settings](tools/texfmt/latexindent.yaml) with normalized whitespace using `latexindent`. |
 
 Try asking your agent to do any of the following.
 
@@ -23,10 +23,11 @@ Try asking your agent to do any of the following.
 
 ## What to expect
 
-- **Previewed, non-destructive edits:** Bibliography and `.tex` formatting
-  changes are shown as diffs before applying, citation keys stay intact,
-  `texfmt` verifies that only whitespace changes and comment boundaries survive,
-  and no skill commits changes.
+- **Previewed, non-destructive edits:** `bib` and `texfmt` show diffs before
+  applying and never commit changes. `bib` keeps citation keys intact and
+  preserves unrecognized fields; `texfmt` enforces LF line endings, 4-space
+  tabs, and a final newline while verifying that only whitespace changes and
+  `%` comment boundaries survive (without leaving `.bak` or log files behind).
 - **Isolated local builds:** Supports `pdflatex`, `xelatex`, and `lualatex`
   (auto-detected when possible) on an incremental temporary copy that includes
   uncommitted edits, keeping build files out of your repository. Shell escape,

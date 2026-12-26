@@ -1,0 +1,37 @@
+# Fields to keep in all records, including identifiers and non-paper links.
+keep = [
+  "author", "title", "year", "journal", "booktitle", "publisher", "series",
+  "volume", "number", "pages", "articleno", "doi", "url", "isbn", "pmid",
+  "pmcid", "eprint", "archiveprefix", "primaryclass", "note", "howpublished",
+  "crossref",
+]
+
+# Unknown fields survive cleanup. Review them before extending either list.
+drop = [
+  "bibsource", "biburl", "timestamp", "abstract", "keywords", "annotation",
+  "file", "groups", "added-at", "modified", "rights", "copyright", "language",
+  "issn", "numpages", "month", "address",
+]
+
+[extra]
+book = ["editor", "edition"]
+inbook = ["editor", "edition", "chapter"]
+incollection = ["editor", "edition", "chapter"]
+collection = ["editor", "edition"]
+proceedings = ["editor", "organization"]
+inproceedings = ["organization"]
+conference = ["organization"]
+manual = ["organization", "edition"]
+mastersthesis = ["school"]
+phdthesis = ["school"]
+thesis = ["school", "institution"]
+techreport = ["institution"]
+report = ["institution"]
+misc = ["version", "urldate"]
+software = ["version", "urldate"]
+dataset = ["version", "urldate"]
+online = ["version", "urldate"]
+
+[remove]
+inproceedings = ["editor"]
+conference = ["editor"]

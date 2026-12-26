@@ -87,3 +87,71 @@ def test_concurrent_edit_survives(path):
     with pytest.raises(ValueError, match="changed"):
         bib._write(path, original, "overwrite")
     assert path.read_text() == "collaborator edit"
+
+
+PREPRINT = """@article{doe2020example,
+ author={Jane Doe},title={A tiny example},year={2020},
+ journal={arXiv preprint arXiv:2001.00001},
+ note={local annotation}, custom={keep}
+}"""
+HIT = """@inproceedings{providerKey,
+ author={Jane Doe},
+ title={A tiny example},
+ booktitle={Example Meeting},
+ year={2021},
+ url={https://example.org/paper},
+ doi={10.0000/example},
+ month={May},
+ timestamp={today},
+ abstract={lots of text}
+}"""
+
+
+def _fake_index(monkeypatch, *hits):
+    def index(entries):
+        return {
+            key: [h.splitlines(keepends=True) for h in hits]
+            for entry in entries
+            for key in bib._title_keys(entry)
+        }
+
+    monkeypatch.setattr(bib, "_index_candidates", index)
+
+
+def test_publication_update_only_selected_key(path, monkeypatch, capsys):
+    other = PREPRINT.replace("doe2020example", "another")
+    original = PREPRINT + "\n\n" + other
+    path.write_text(original)
+    _fake_index(monkeypatch, HIT)
+    args = ["update", str(path), "--key", "doe2020example"]
+    assert bib.main(args) == 0
+    assert path.read_text() == original
+    assert "doe2021example" in capsys.readouterr().out
+    assert bib.main([*args, "--apply"]) == 0
+    result = path.read_text()
+    assert result.startswith("@inproceedings{doe2020example,")
+    assert result.endswith(other)
+    assert "eprint = {2001.00001}" in result
+    assert "10.0000/example" in result and "https://example.org/paper" in result
+    assert "local annotation" in result and "custom = {keep}" in result
+    assert all(s not in result for s in ["timestamp", "abstract", "month", "providerKey"])
+    assert bib.main([*args, "--apply"]) == 0
+    assert path.read_text() == result
+
+
+@pytest.mark.parametrize(
+    ("entry", "hits"),
+    [
+        (PREPRINT, []),
+        (PREPRINT, [HIT, HIT.replace("Meeting", "Symposium")]),
+        (PREPRINT, [HIT.replace("Jane Doe", "John Smith")]),
+        (PREPRINT.replace("note=", "doi={10.0000/different}, note="), [HIT]),
+        (PREPRINT, [HIT.replace("month=", "eprint={2101.98765}, month=")]),
+        (PREPRINT.replace("arXiv preprint arXiv:2001.00001", "Some Journal"), [HIT]),
+    ],
+)
+def test_unmatched_or_conflicting_records_are_skipped(path, monkeypatch, entry, hits):
+    _fake_index(monkeypatch, *hits)
+    path.write_text(entry)
+    assert bib.main(["update", str(path), "--apply"]) == 0
+    assert path.read_text() == entry

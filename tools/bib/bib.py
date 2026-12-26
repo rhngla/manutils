@@ -10,6 +10,7 @@
 
 import argparse
 import difflib
+import json
 import os
 import sys
 from pathlib import Path
@@ -132,6 +133,116 @@ def _prepare(text: str, records: Records, action: str) -> str:
     return result
 
 
+def _index_candidates(entries: list[Entry]) -> dict[str, list[list[str]]]:
+    """Scan one bundled venue at a time instead of retaining the entire database."""
+    wanted = {title for entry in entries for title in _title_keys(entry)}
+    root = Path(rebiber.__file__).parent
+    hits = {title: [] for title in wanted}
+    if wanted:
+        for line in (root / "bib_list.txt").read_text(encoding="utf-8").splitlines():
+            name = line.strip()
+            if not name or name.startswith(("#", "%", "//")):
+                continue
+            with (root / name).open(encoding="utf-8") as file:
+                venue = json.load(file)
+            for title in wanted.intersection(venue):
+                hits[title].append(venue[title])
+    return hits
+
+
+def _title_keys(entry: Entry) -> list[str]:
+    title = _values(entry)["title"]
+    return list(dict.fromkeys(rebiber.normalize_title(title, keep_digits=d) for d in (True, False)))
+
+
+def _preprint(entry: Entry) -> bool:
+    fields = _values(entry)
+    return bool(
+        fields.get("title")
+        and fields.get("author")
+        and not rebiber.looks_published(fields)
+        and len(rebiber.extract_arxiv_ids(fields)) == 1
+        and fields.get("archiveprefix", "arxiv").lower() == "arxiv"
+    )
+
+
+def _publication(old: Entry, lines: list[str]) -> str | None:
+    """Import published details while keeping the local key and preprint identifier."""
+    fields = _values(old)
+    arxiv_id = next(iter(rebiber.extract_arxiv_ids(fields)))
+    candidate = _parse("".join(rebiber.replace_citation_key(lines, old.key)))
+    _check_keys({old.key: old}, candidate)
+    new = candidate[old.key]
+    published = _values(new)
+    if not rebiber.looks_published(published) or not published.get("year"):
+        return None
+    if rebiber.extract_arxiv_ids(published) - {arxiv_id}:
+        print(f"{old.key}: conflicting arXiv identifiers, skipped")
+        return None
+    if "doi" in fields and fields["doi"].lower() != published.get("doi", "").lower():
+        print(f"{old.key}: existing DOI would change or disappear, review separately")
+        return None
+    # Remove hard wraps introduced by the provider in long author and venue fields.
+    for field in new.fields:
+        if field.key in {"author", "booktitle", "journal", "title"}:
+            field.value = " ".join(part.strip() for part in field.value.splitlines())
+    new["eprint"] = fields.get("eprint", arxiv_id)
+    new["archiveprefix"] = "arXiv"
+    # Filter source-only fields before restoring the user's local annotations.
+    remove, unknown = _policy(new)
+    local = _policy(old)[1] | {"primaryclass", "note", "pmid", "pmcid", "crossref", "howpublished"}
+    if not published.get("url"):
+        local.add("url")
+    for field in old.fields:
+        if field.key in local:
+            new.set_field(field)
+            unknown.discard(field.key)
+    rendered = bibtexparser.write_string(bibtexparser.Library([new]))
+    result = _render(_parse(rendered), remove | unknown).rstrip()
+    final = _parse(result)
+    _check_keys({old.key: old}, final)
+    if _values(final[old.key]) != {
+        k: v for k, v in _values(new).items() if k not in remove | unknown
+    }:
+        raise ValueError(f"{old.key}: publication fields changed during rendering")
+    print(
+        f"{old.key}: arXiv {arxiv_id} -> {rebiber.entry_venue(_values(new))} ({published['year']})"
+    )
+    year = fields.get("year", "")
+    if year and year in old.key and year != published["year"]:
+        print(
+            f"{old.key}: key kept. Optional separate rename to "
+            f"{old.key.replace(year, published['year'], 1)} after checking all TeX citations."
+        )
+    return result
+
+
+def _update(text: str, records: Records, keys: list[str]) -> str:
+    missing = set(keys) - records.keys()
+    if missing:
+        raise ValueError(f"Unknown citation keys: {sorted(missing)}")
+    entries = [e for k, e in records.items() if (not keys or k in keys) and _preprint(e)]
+    index = _index_candidates(entries)
+    replacements = {}
+    for entry in entries:
+        candidates = []
+        for title in _title_keys(entry):
+            for item in index[title]:
+                if item not in candidates:
+                    candidates.append(item)
+        hit = rebiber.select_dblp_hit(_values(entry), candidates)
+        if not hit:
+            print(f"{entry.key}: no unique matching publication in the bundled index")
+        else:
+            result = _publication(entry, hit)
+            if result:
+                replacements[entry.key] = result
+    print(f"{len(entries)} eligible arXiv entries, {len(replacements)} publication proposals")
+    result = _replace_entries(text, records, replacements)
+    _check_keys(records, _parse(result))
+    return result
+
+
 def _write(path: Path, original: bytes, result: str) -> None:
     with NamedTemporaryFile(dir=path.parent, delete=False) as stream:
         temp = Path(stream.name)
@@ -148,10 +259,15 @@ def _write(path: Path, original: bytes, result: str) -> None:
 def main(argv: list[str] | None = None) -> int:
     """Run one operation. Return 1 for check findings and 2 for unsafe input."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["check", "format", "clean"])
+    parser.add_argument("action", choices=["check", "format", "clean", "update"])
     parser.add_argument("path", type=Path, help="UTF-8 BibTeX file")
     parser.add_argument("--apply", action="store_true", help="write the proposed changes")
+    parser.add_argument(
+        "--key", action="append", default=[], help="limit update to a key (repeatable)"
+    )
     args = parser.parse_args(argv)
+    if args.key and args.action != "update":
+        parser.error("--key requires update")
     if args.apply and args.action == "check":
         parser.error("check is read-only")
     path = args.path
@@ -161,7 +277,10 @@ def main(argv: list[str] | None = None) -> int:
         original = path.read_bytes()
         text = original.decode("utf-8")
         records = _parse(text)
-        result = _prepare(text, records, args.action)
+        if args.action == "update":
+            result = _update(text, records, args.key)
+        else:
+            result = _prepare(text, records, args.action)
         if result != text:
             diff = difflib.unified_diff(
                 text.splitlines(keepends=True),

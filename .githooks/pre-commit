@@ -1,0 +1,49 @@
+#!/usr/bin/env sh
+set -eu
+
+staged=$(git diff --cached --name-only)
+if [ -z "$staged" ]; then
+    exit 0
+fi
+
+require_uv() {
+    if ! command -v uv >/dev/null 2>&1 || ! command -v uvx >/dev/null 2>&1; then
+        echo "pre-commit: uv and uvx are required on PATH" >&2
+        exit 1
+    fi
+}
+
+if printf '%s\n' "$staged" | grep -Eq '(^ruff\.toml$|\.py$)'; then
+    require_uv
+    uvx ruff format --check .
+    uvx ruff check .
+fi
+
+if printf '%s\n' "$staged" | grep -Eq '^tools/.+\.py(\.lock)?$'; then
+    require_uv
+    for script in tools/*/*.py; do
+        [ -f "$script" ] || continue
+        if grep -q '^# /// script$' "$script"; then
+            uv lock --check --script "$script"
+        fi
+    done
+fi
+
+if printf '%s\n' "$staged" | grep -Eq '^(plugin\.json|\.claude-plugin/(plugin|marketplace)\.json)$'; then
+    require_uv
+    uv run --no-project python -c '
+import json, pathlib, sys
+root = json.loads(pathlib.Path("plugin.json").read_text(encoding="utf-8"))
+claude = json.loads(pathlib.Path(".claude-plugin/plugin.json").read_text(encoding="utf-8"))
+market = json.loads(pathlib.Path(".claude-plugin/marketplace.json").read_text(encoding="utf-8"))
+plugins = [p for p in market.get("plugins", []) if p.get("name") == root.get("name")]
+if len(plugins) != 1:
+    sys.exit("pre-commit: plugin name missing or duplicated in .claude-plugin/marketplace.json")
+if root.get("name") != claude.get("name"):
+    sys.exit("pre-commit: name mismatch between plugin.json and .claude-plugin/plugin.json")
+if root.get("version") != claude.get("version"):
+    sys.exit("pre-commit: version mismatch between plugin.json and .claude-plugin/plugin.json")
+if not (root.get("description") == claude.get("description") == plugins[0].get("description")):
+    sys.exit("pre-commit: description mismatch across plugin manifests")
+'
+fi

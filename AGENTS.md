@@ -35,6 +35,9 @@ dependencies and how to verify the result. Agree on the design before coding.
 
 ## Checks
 
+- Enable the repository pre-commit hook once per clone with
+  `git config core.hooksPath .githooks` to run ruff, lockfile and manifest
+  checks automatically on commit.
 - For Python changes, follow [ruff.toml](ruff.toml). Run `uvx ruff format --check .`,
   `uvx ruff check .` and relevant pytest tests using synthetic fixtures (for
   scripts with PEP 723 dependencies, e.g.

@@ -83,4 +83,6 @@ downloads ReBiber and its data into an isolated uv environment on first use.
 
 ## Contributing
 
-See [AGENTS.md](AGENTS.md) for development conventions.
+All changes go through pull requests. See [CONTRIBUTING.md](CONTRIBUTING.md) for
+the PR workflow and local checks, and [AGENTS.md](AGENTS.md) for design
+principles and agent development conventions.

@@ -52,6 +52,9 @@ dependencies and how to verify the result. Agree on the design before coding.
 
 ## Contributions
 
-Use small conventional commits with one objective each. Include relevant tests
-and review the staged diff. Maintainers can commit directly to `main` during
-initial development. Use pull requests for all changes once the basics stabilize.
+All changes go through pull requests targeting `main`—see
+[CONTRIBUTING.md](CONTRIBUTING.md) and the
+[PR template](.github/PULL_REQUEST_TEMPLATE.md). Use small conventional commits
+with one objective each, include relevant tests, and review the diff before
+opening a PR. Never include private manuscripts, credentials, local file paths,
+or machine-specific details in commits, docs, or PR descriptions.
